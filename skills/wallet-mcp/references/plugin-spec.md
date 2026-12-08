@@ -276,11 +276,11 @@ Keep a plugin PR's diff minimal. A contribution should change only:
 
 Do **not** edit the following in a plugin PR — they are maintainer-managed and updated when a plugin is reviewed and accepted into the registry:
 
-- The plugins table in `skills/wallet-mcp/SKILL.md` (the registry of available plugins).
+- The plugins table in `skills/wallet-mcp/references/plugins.md` (the registry of available plugins).
 - The **Examples** column of the [Integration Types](#integration-types) table.
 - The [Existing Plugin Conformance](#existing-plugin-conformance) table and its plugin count.
 
-Maintainers add the SKILL.md registry row and the conformance entry after review. Including these edits in a contribution is unnecessary and causes merge conflicts between in-flight submissions.
+Maintainers add the `references/plugins.md` registry row and the conformance entry after review. Including these edits in a contribution is unnecessary and causes merge conflicts between in-flight submissions.
 
 ## How to Adapt an Existing Plugin
 
@@ -368,7 +368,7 @@ Before opening a PR, confirm:
 - [ ] Heading names are canonical — no synonyms (see [Canonical heading names](#canonical-heading-names)).
 - [ ] `## Submission` names a concrete Wallet MCP tool and shows the mapping into it.
 - [ ] Sections appear in canonical order; no internal `#anchor` links were broken by a rename.
-- [ ] Diff stays within [Contribution Scope](#contribution-scope): only `plugins/<slug>.md` is added (plus a net-new tag in the vocabulary list if applicable). The `SKILL.md` registry, the Integration Types **Examples** column, and the Existing Plugin Conformance table are left for maintainers.
+- [ ] Diff stays within [Contribution Scope](#contribution-scope): only `plugins/<slug>.md` is added (plus a net-new tag in the vocabulary list if applicable). The `references/plugins.md` registry, the Integration Types **Examples** column, and the Existing Plugin Conformance table are left for maintainers.
 
 ---
 
@@ -376,16 +376,17 @@ Before opening a PR, confirm:
 
 > Maintainer-managed. Do not edit this table or its count in a plugin contribution PR — maintainers update it when a plugin is accepted (see [Contribution Scope](#contribution-scope)).
 
-Current integration classification for the 7 native plugins:
+Current integration classification for the 8 native plugins:
 
 | Plugin | `integration` | `chains` | `tags` | `shell` | `auth` | `risk` |
 |---|---|---|---|---|---|---|
 | Aerodrome | `cli-only` | `[base]` | `[dex, swap, liquidity, staking]` | `required` | `none` | `[slippage]` |
 | Avantis | `hybrid` | `[base]` | `[perps, leverage, trading, derivatives]` | `optional` | `none` | `[liquidation, slippage, irreversible]` |
 | Bankr | `http-api` | `[base]` | `[token-launches, trading, memecoins, discovery]` | `none` | `none` | `[low-liquidity, irreversible]` |
+| Basenames | `semantic-base-tool` | `[base, base-sepolia]` | `[names, identity, domains]` | `optional` | `none` | `[irreversible]` |
 | Moonwell | `http-api` | `[base, optimism]` | `[lending, borrowing, yield]` | `none` | `none` | `[liquidation]` |
 | Morpho | `hybrid` | `[base]` | `[lending, borrowing, vaults, yield]` | `optional` | `none` | `[liquidation]` |
 | Uniswap | `http-api` | `[base]` | `[dex, swap, liquidity]` | `none` | `api-key` | `[slippage]` |
 | Virtuals | `external-mcp` | `[]` | `[ai-agents, agent-commerce, payment-cards, email]` | `none` | `siwe-jwt` | `[pii]` |
 
-All seven are at `version: 0.2.0` as of the spec-conformance restructure.
+All eight are at `version: 0.2.0`: the first seven since the spec-conformance restructure, and Basenames since its Local Agent Wallet update.

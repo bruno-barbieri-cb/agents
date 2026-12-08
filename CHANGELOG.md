@@ -4,6 +4,7 @@
 
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `20b8e034c3a5` (version 0.4.10 to 0.4.11).
 - Add the install source to the `wallet-mcp` install reference (`skills/wallet-mcp/references/install.md`). Every server URL and command now carries the default `?src=github`, and the reference explains how to use the source a page named instead: replace it in the URL-encoded claude.ai connector link, and use the manual `mcp.json` for Cursor rather than editing the deep link's base64. Shell commands quote the URL, because zsh treats an unquoted `?` as a glob.
+- List the Basenames plugin in `skills/wallet-mcp/references/plugins.md` and in the plugin spec's Existing Plugin Conformance table, and point the spec's contribution scope at `references/plugins.md`, where the plugin registry now lives.
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `7c236978ea8e`.
 - Point the `coinbase` router skill (`skills/coinbase/SKILL.md`) to the `wallet-mcp` skill for self-custodial onchain wallets and Local Agent Wallet workflows.
 - Update `skills/wallet-mcp/references/tone.md` to default to short, plain-language replies across all harnesses (including Claude Code and Cursor) unless the user asks for technical details, matching the `wallet-mcp` skill's output rules.
