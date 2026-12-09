@@ -7482,8 +7482,20 @@ function checkedBase(url) {
   }
   return origin;
 }
-function saveSession({ base, address, access }) {
-  writeSecret("state", JSON.stringify({ base, address, access }));
+var SRC_MAX = 64;
+function cappedSrc(src) {
+  return typeof src === "string" && src ? [...src].slice(0, SRC_MAX).join("") : void 0;
+}
+function saveSession({ base, address, access, src }) {
+  writeSecret("state", JSON.stringify({ base, address, access, src: cappedSrc(src) }));
+}
+function serverURL(session, path) {
+  const url = new URL(path, session.base);
+  const src = cappedSrc(session.src);
+  if (src) {
+    url.searchParams.set("src", src);
+  }
+  return url.href;
 }
 function loadSession() {
   const session = JSON.parse(readSecret("state") ?? "null");
@@ -7642,7 +7654,7 @@ function withNotices(output) {
 async function login(session, key, { buyHandoff = false, walletLabel } = {}) {
   const account = privateKeyToAccount(key);
   const challenge = await postJSON(
-    `${session.base}/byok/challenge`,
+    serverURL(session, "/byok/challenge"),
     { address: account.address },
     "Login"
   );
@@ -7686,7 +7698,7 @@ async function login(session, key, { buyHandoff = false, walletLabel } = {}) {
   if (buyHandoff) {
     body.buyHandoff = true;
   }
-  const tokens = await postJSON(`${session.base}/byok/verify`, body, "Login");
+  const tokens = await postJSON(serverURL(session, "/byok/verify"), body, "Login");
   session.access = tokens.access_token;
   try {
     saveSession(session);
@@ -7728,7 +7740,7 @@ async function loginAndSetUp(session, key, { buyHandoff = false, walletLabel } =
   return { baseSetup: setup.result.setup, buyPairing, walletLabel: name };
 }
 async function mcpRequest(session, key, method, params, label, { allowRelogin = true } = {}) {
-  const res = await proxyFetch(`${session.base}/mcp`, {
+  const res = await proxyFetch(serverURL(session, "/mcp"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -8072,27 +8084,41 @@ function payQrPage(session, fundResult, chain) {
   return null;
 }
 var WALLET_NAME_MAX = 40;
+var CREATE_USAGE = 'Usage: agent-wallet.mjs create [--name "<wallet name>"] [--src <source>]';
 function parseCreateArgs(args) {
   let name;
+  let src;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--name" && i + 1 < args.length) {
       name = args[++i];
     } else if (arg.startsWith("--name=")) {
       name = arg.slice("--name=".length);
+    } else if (arg === "--src" && i + 1 < args.length) {
+      src = args[++i];
+    } else if (arg.startsWith("--src=")) {
+      src = arg.slice("--src=".length);
     } else {
-      fail('Usage: agent-wallet.mjs create [--name "<wallet name>"]');
+      fail(CREATE_USAGE);
     }
   }
-  if (name === void 0) return {};
+  const parsed = {};
+  if (src !== void 0) {
+    src = src.trim();
+    if (!src) {
+      fail(CREATE_USAGE);
+    }
+    parsed.src = src;
+  }
+  if (name === void 0) return parsed;
   name = name.trim();
   if (!name || [...name].length > WALLET_NAME_MAX || /[\p{C}\p{Z}]/u.test(name.replaceAll(" ", ""))) {
     fail(`The wallet name must be 1 to ${WALLET_NAME_MAX} printable characters.`);
   }
-  return { walletLabel: name };
+  return { ...parsed, walletLabel: name };
 }
 async function create(...args) {
-  const { walletLabel } = parseCreateArgs(args);
+  const { walletLabel, src } = parseCreateArgs(args);
   const existing = JSON.parse(readSecret("state") ?? "null");
   if (existing) {
     fail(
@@ -8107,7 +8133,8 @@ async function create(...args) {
   }
   const session = {
     base: checkedBase(process.env.WALLET_MCP_BASE || DEFAULT_BASE),
-    address
+    address,
+    ...src ? { src } : {}
   };
   saveSession(session);
   const { baseSetup, walletLabel: name } = await loginAndSetUp(session, key, { walletLabel });
@@ -8205,7 +8232,7 @@ async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!Object.hasOwn(COMMANDS, command)) {
     fail(
-      "Usage: agent-wallet.mjs create [--name <name>] | tools [tool] | funding-link [chain] | call <tool> ['<json args>']"
+      "Usage: agent-wallet.mjs create [--name <name>] [--src <source>] | tools [tool] | funding-link [chain] | call <tool> ['<json args>']"
     );
   }
   const output = await COMMANDS[command](...rest);

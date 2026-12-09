@@ -2,6 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `20b8e034c3a5` (version 0.4.10 to 0.4.11).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `7c236978ea8e`.
 - Point the `coinbase` router skill (`skills/coinbase/SKILL.md`) to the `wallet-mcp` skill for self-custodial onchain wallets and Local Agent Wallet workflows.
 - Update `skills/wallet-mcp/references/tone.md` to default to short, plain-language replies across all harnesses (including Claude Code and Cursor) unless the user asks for technical details, matching the `wallet-mcp` skill's output rules.

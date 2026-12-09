@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.10
+version: 0.4.11
 description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
@@ -17,6 +17,8 @@ When Wallet MCP is connected, the harness exposes its tools (for example `get_wa
 
 - If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, load [references/agent-key-mode.md](./references/agent-key-mode.md) and follow it. That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install.
 - Otherwise, send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop. If the user hasn't said which they want, ask: use their existing Coinbase Wallet (install the MCP and sign in), or have the agent create its own wallet with a new private key (self-custodial; if the key is lost, the funds are lost).
+
+**Install source.** If the page that sent you named a Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. If Wallet MCP is already connected, leave that connection as it is: don't reinstall it to add a source. "Installation" below shows the exact form, and the Local Agent Wallet helper takes the same source as `create --src <source>`.
 
 **"My agent wallet" can mean two wallets.** A Local Agent Wallet may already exist on this machine, next to the wallets of a connected Wallet MCP session. When the user refers to "my agent wallet" or "the agent's wallet" without saying which one, check both before you answer:
 
@@ -383,5 +385,15 @@ Open a plugin **only** when the user names that platform ("swap on Uniswap", "le
 ```bash
 npx skills add coinbase/agents --skill wallet-mcp
 ```
+
+If the page that sent you named a Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. Add it as `?src=<source>`, or as `&src=<source>` when the URL already has a `?` (for example `https://wallet-mcp.coinbase.com/?profile=readonly&src=github`).
+
+Quote the URL in shell commands, because zsh treats an unquoted `?` as a wildcard. For example, in Claude Code:
+
+```bash
+claude mcp add --transport http wallet-mcp "https://wallet-mcp.coinbase.com/?src=github"
+```
+
+For a Local Agent Wallet, the same rule applies to the helper: `node <skill-dir>/scripts/agent-wallet.mjs create --src <source>`.
 
 Server setup and app-specific steps: https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart (also in [references/install.md](references/install.md)).
