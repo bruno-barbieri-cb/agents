@@ -2133,8 +2133,8 @@ var init_address = __esm({
     init_define_FUNDING_ORIGINS();
     init_base();
     InvalidAddressError = class extends BaseError2 {
-      constructor({ address }) {
-        super(`Address "${address}" is invalid.`, {
+      constructor({ address: address2 }) {
+        super(`Address "${address2}" is invalid.`, {
           metaMessages: [
             "- Address must be a hex value of 20 bytes (40 hex characters).",
             "- Address must match its checksum counterpart."
@@ -2155,16 +2155,16 @@ function checksumAddress(address_, chainId) {
     return cached;
   const hexAddress = chainId ? `${chainId}${lower}` : lower.substring(2);
   const hash2 = keccak256(stringToBytes(hexAddress), "bytes");
-  const address = (chainId ? hexAddress.substring(`${chainId}0x`.length) : hexAddress).split("");
+  const address2 = (chainId ? hexAddress.substring(`${chainId}0x`.length) : hexAddress).split("");
   for (let i = 0; i < 40; i += 2) {
-    if (hash2[i >> 1] >> 4 >= 8 && address[i]) {
-      address[i] = address[i].toUpperCase();
+    if (hash2[i >> 1] >> 4 >= 8 && address2[i]) {
+      address2[i] = address2[i].toUpperCase();
     }
-    if ((hash2[i >> 1] & 15) >= 8 && address[i + 1]) {
-      address[i + 1] = address[i + 1].toUpperCase();
+    if ((hash2[i >> 1] & 15) >= 8 && address2[i + 1]) {
+      address2[i + 1] = address2[i + 1].toUpperCase();
     }
   }
-  const result = `0x${address.join("")}`;
+  const result = `0x${address2.join("")}`;
   checksumAddressCache.set(cacheKey, result);
   return result;
 }
@@ -2181,16 +2181,16 @@ var init_getAddress = __esm({
 });
 
 // node_modules/viem/_esm/utils/address/isAddress.js
-function isAddress(address, options) {
+function isAddress(address2, options) {
   const { strict = true } = options ?? {};
-  if (!addressRegex.test(address))
+  if (!addressRegex.test(address2))
     return false;
-  if (!strict || address.toLowerCase() === address)
+  if (!strict || address2.toLowerCase() === address2)
     return true;
-  let result = isAddressCache.get(address);
+  let result = isAddressCache.get(address2);
   if (result === void 0) {
-    result = checksumAddress(address) === address;
-    isAddressCache.set(address, result);
+    result = checksumAddress(address2) === address2;
+    isAddressCache.set(address2, result);
   }
   return result;
 }
@@ -5845,8 +5845,8 @@ init_keccak256();
 function publicKeyToAddress(publicKey) {
   if (publicKey.length !== 132 || !publicKey.startsWith("0x04"))
     throw new InvalidPublicKeyError({ publicKey });
-  const address = keccak256(`0x${publicKey.substring(4)}`).substring(26);
-  return checksumAddress(`0x${address}`);
+  const address2 = keccak256(`0x${publicKey.substring(4)}`).substring(26);
+  return checksumAddress(`0x${address2}`);
 }
 var InvalidPublicKeyError = class extends BaseError2 {
   constructor({ publicKey }) {
@@ -6000,12 +6000,12 @@ function getSizeOfLength(length) {
 init_keccak256();
 function hashAuthorization(parameters) {
   const { chainId, nonce, to } = parameters;
-  const address = parameters.contractAddress ?? parameters.address;
+  const address2 = parameters.contractAddress ?? parameters.address;
   const hash2 = keccak256(concatHex([
     "0x05",
     toRlp([
       chainId ? numberToHex(chainId) : "0x",
-      address,
+      address2,
       nonce ? numberToHex(nonce) : "0x"
     ])
   ]));
@@ -6277,9 +6277,9 @@ function assertTransactionEIP7702(transaction) {
   if (authorizationList) {
     for (const authorization of authorizationList) {
       const { chainId } = authorization;
-      const address = authorization.address;
-      if (!isAddress(address))
-        throw new InvalidAddressError({ address });
+      const address2 = authorization.address;
+      if (!isAddress(address2))
+        throw new InvalidAddressError({ address: address2 });
       if (chainId < 0)
         throw new InvalidChainIdError({ chainId });
     }
@@ -6350,16 +6350,16 @@ function serializeAccessList(accessList) {
     return [];
   const serializedAccessList = [];
   for (let i = 0; i < accessList.length; i++) {
-    const { address, storageKeys } = accessList[i];
+    const { address: address2, storageKeys } = accessList[i];
     for (let j = 0; j < storageKeys.length; j++) {
       if (storageKeys[j].length - 2 !== 64) {
         throw new InvalidStorageKeySizeError({ storageKey: storageKeys[j] });
       }
     }
-    if (!isAddress(address, { strict: false })) {
-      throw new InvalidAddressError({ address });
+    if (!isAddress(address2, { strict: false })) {
+      throw new InvalidAddressError({ address: address2 });
     }
-    serializedAccessList.push([address, storageKeys]);
+    serializedAccessList.push([address2, storageKeys]);
   }
   return serializedAccessList;
 }
@@ -6926,6 +6926,7 @@ function serializeSignature({ r, s, to = "hex", v, yParity }) {
 init_decodeFunctionData();
 init_encodeAbiParameters();
 init_encodeFunctionData();
+init_isAddress();
 init_isAddressEqual();
 init_concat();
 init_toBytes();
@@ -7191,15 +7192,15 @@ init_define_ALLOWED_HOSTS();
 init_define_FUNDING_ORIGINS();
 async function signAuthorization(parameters) {
   const { chainId, nonce, privateKey, to = "object" } = parameters;
-  const address = parameters.contractAddress ?? parameters.address;
+  const address2 = parameters.contractAddress ?? parameters.address;
   const signature = await sign({
-    hash: hashAuthorization({ address, chainId, nonce }),
+    hash: hashAuthorization({ address: address2, chainId, nonce }),
     privateKey,
     to
   });
   if (to === "object")
     return {
-      address,
+      address: address2,
       chainId,
       nonce,
       ...signature
@@ -7251,9 +7252,9 @@ async function signTypedData(parameters) {
 function privateKeyToAccount(privateKey, options = {}) {
   const { nonceManager } = options;
   const publicKey = toHex(secp256k1.getPublicKey(privateKey.slice(2), false));
-  const address = publicKeyToAddress(publicKey);
+  const address2 = publicKeyToAddress(publicKey);
   const account = toAccount({
-    address,
+    address: address2,
     nonceManager,
     async sign({ hash: hash2 }) {
       return sign({ hash: hash2, privateKey, to: "hex" });
@@ -7486,8 +7487,8 @@ var SRC_MAX = 64;
 function cappedSrc(src) {
   return typeof src === "string" && src ? [...src].slice(0, SRC_MAX).join("") : void 0;
 }
-function saveSession({ base, address, access, src }) {
-  writeSecret("state", JSON.stringify({ base, address, access, src: cappedSrc(src) }));
+function saveSession({ base, address: address2, access, src }) {
+  writeSecret("state", JSON.stringify({ base, address: address2, access, src: cappedSrc(src) }));
 }
 function serverURL(session, path) {
   const url = new URL(path, session.base);
@@ -7549,7 +7550,9 @@ function openProxyTunnel(proxy, targetHost, targetPort) {
     req.on("connect", (res, socket) => {
       if (res.statusCode !== 200) {
         socket.destroy();
-        reject(new Error(`Proxy CONNECT failed (HTTP ${res.statusCode}).`));
+        const err = new Error(`Proxy CONNECT failed (HTTP ${res.statusCode}).`);
+        err.proxyStatus = res.statusCode;
+        reject(err);
         return;
       }
       resolve(socket);
@@ -7613,11 +7616,57 @@ async function proxyFetch(url, { method = "GET", headers = {}, body } = {}) {
   return httpsOverSocket(socket, target, { method, headers, body });
 }
 var RERUN_HINT = "Wait a minute, then run the same command again, with the same idempotencyKey if it had one.";
+var UNKNOWN_OUTCOME_HINT = "Its outcome is unknown: it may have been submitted. Check get_request_status with this requestId, then run the same command again with the same idempotencyKey: within 24 hours Wallet MCP returns the pending request, the next one or the result, and never runs the operation twice. Do not use a new idempotencyKey. After 24 hours the key expires: check the wallet's recent transactions before acting again.";
+var UNKNOWN_X402_HINT = "Its outcome is unknown: the payment may have been sent. Do not run initiate_x402_request again for the same purchase, which can pay twice: wait a minute, check the wallet's recent transactions, and ask the user first.";
+var UNKNOWN_PERPS_HINT = "Its outcome is unknown: Hyperliquid may have run the action. Check the account (positions, account summary, resting orders) before running the tool again: a new call prepares a new action, so it can run twice.";
+var NOTHING_SENT_HINT = "Wallet MCP sends nothing for this tool itself (it returns the signed result for you), so nothing was sent: run the same command again.";
+var UNKNOWN_DEFAULT_HINT = "Its outcome is unknown: Wallet MCP may have run it. Check the wallet before running the tool again.";
+var LOST_REPLY_HINTS = {
+  userOp: { unknown: true, text: UNKNOWN_OUTCOME_HINT },
+  x402: { unknown: true, text: UNKNOWN_X402_HINT },
+  perps: { unknown: true, text: UNKNOWN_PERPS_HINT },
+  // sign returns the signature, and a predictions tool the Polymarket request for the agent to send.
+  none: { unknown: false, text: NOTHING_SENT_HINT }
+};
+function lostReplyHint(tool) {
+  const lostReply = Object.hasOwn(SIGNING_TOOLS, tool) ? SIGNING_TOOLS[tool].lostReply : void 0;
+  if (typeof lostReply === "string" && Object.hasOwn(LOST_REPLY_HINTS, lostReply)) {
+    return LOST_REPLY_HINTS[lostReply];
+  }
+  return { unknown: true, text: UNKNOWN_DEFAULT_HINT };
+}
 var RETRYABLE_STATUSES = /* @__PURE__ */ new Set([502, 503, 504]);
 function retryableFail(message) {
   const err = new Fail(message);
   err.retryable = true;
   return err;
+}
+var TRANSIENT_NETWORK_CODES = /* @__PURE__ */ new Set([
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EPIPE",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET"
+]);
+function unreachableFail(url, label, err) {
+  const { origin, hostname } = new URL(url);
+  if (Number.isInteger(err?.proxyStatus)) {
+    if (RETRYABLE_STATUSES.has(err.proxyStatus)) {
+      return retryableFail(`${label} failed: the network proxy could not reach ${origin} (HTTP ${err.proxyStatus}).`);
+    }
+    return new Fail(
+      `${label} failed: the network proxy refused the connection to ${origin} (HTTP ${err.proxyStatus}). If this runs in a sandbox, allow network access to ${hostname} (see "Harness setup" in the skill), then run the command again.`
+    );
+  }
+  const cause = err?.cause?.message;
+  const message = `${label} failed: could not reach ${origin} (${cause ? `${err.message}: ${cause}` : err?.message}).`;
+  const transient = TRANSIENT_NETWORK_CODES.has(err?.code) || TRANSIENT_NETWORK_CODES.has(err?.cause?.code);
+  return transient ? retryableFail(message) : new Fail(message);
 }
 async function postJSON(url, body, label) {
   let res;
@@ -7631,7 +7680,7 @@ async function postJSON(url, body, label) {
     text = await res.text();
   } catch (err) {
     if (err instanceof Fail) throw err;
-    throw retryableFail(`${label} failed: could not reach ${new URL(url).origin} (${err.message}).`);
+    throw unreachableFail(url, label, err);
   }
   if (!res.ok) {
     if (res.status === 404) {
@@ -7803,20 +7852,29 @@ async function mcpRequest(session, key, method, params, label, { allowRelogin = 
     throw retryableFail(`${label} failed: the connection dropped (${err.message}).`);
   }
   if (!res.ok) {
-    const message = `${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`;
+    const body = /^\s*</.test(text) ? "a gateway error page" : text.slice(0, 200);
+    const message = `${label} failed (HTTP ${res.status}): ${body}`;
     if (RETRYABLE_STATUSES.has(res.status)) throw retryableFail(message);
     fail(message);
   }
   if (res.headers.get("content-type")?.includes("text/event-stream")) {
     const dataLine = text.split("\n").findLast((line) => line.startsWith("data:"));
     if (!dataLine) {
-      fail(`${label}: Wallet MCP sent an empty response.`);
+      throw retryableFail(`${label}: Wallet MCP's response ended before its result.`);
     }
     text = dataLine.slice(5);
   }
-  const rpc = JSON.parse(text);
-  if (rpc.error) {
+  let rpc;
+  try {
+    rpc = JSON.parse(text);
+  } catch {
+    throw retryableFail(`${label}: Wallet MCP's response was cut off or not valid JSON.`);
+  }
+  if (rpc?.error) {
     fail(`${label}: ${rpc.error.message}`);
+  }
+  if (rpc === null || typeof rpc !== "object" || rpc.result === null || typeof rpc.result !== "object") {
+    throw retryableFail(`${label}: Wallet MCP's response had no result.`);
   }
   return rpc.result;
 }
@@ -7831,10 +7889,10 @@ async function callTool(session, key, name, args, opts) {
   }
   return res.isError ? { error: true, ...result } : result;
 }
-function eip7702Hashes(payload, address) {
+function eip7702Hashes(payload, address2) {
   const chainId = BigInt(payload.chainId);
   const { authorization, setImplementation } = payload;
-  if (!isAddressEqual(payload.address, address)) {
+  if (!isAddressEqual(payload.address, address2)) {
     fail("Smart-wallet setup is for another address; refusing to sign.");
   }
   if (BigInt(authorization.chainId) !== chainId) {
@@ -7857,7 +7915,7 @@ function eip7702Hashes(payload, address) {
   }
   const onlyThisOwner = encodeFunctionData({
     abi: INITIALIZE_ABI,
-    args: [[encodeAbiParameters([{ type: "address" }], [address])]]
+    args: [[encodeAbiParameters([{ type: "address" }], [address2])]]
   });
   if (setImplementation.callData.toLowerCase() !== onlyThisOwner.toLowerCase()) {
     fail("Smart-wallet setup doesn't make this address its only owner; refusing to sign.");
@@ -7888,6 +7946,26 @@ function eip7702Hashes(payload, address) {
     )
   };
 }
+var BASE_CHAIN_ID = 8453n;
+var BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+var ERC20_TRANSFER_SELECTOR = "0xa9059cbb";
+var ERC20_TRANSFER_FROM_SELECTOR = "0x23b872dd";
+var HYPERLIQUID_RELAY_DEPOSIT_CONTRACTS = /* @__PURE__ */ new Set([
+  "0x4cd00e387622c35bddb9b4c962c136462338bc31",
+  "0xa5f565650890fba1824ee0f21ebbbf660a179934"
+]);
+function decodeErc20AddrAmount(data, selector, allowTrailing) {
+  if (typeof data !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(data)) return null;
+  const raw = hexToBytes(data);
+  if (raw.length < 68 || !allowTrailing && raw.length !== 68) return null;
+  if (data.slice(0, 10).toLowerCase() !== selector) return null;
+  for (let i = 4; i < 16; i++) {
+    if (raw[i] !== 0) return null;
+  }
+  const address2 = `0x${data.slice(34, 74).toLowerCase()}`;
+  const amount = BigInt(`0x${data.slice(74, 138)}`);
+  return { address: address2, amount };
+}
 function approvalSpender(data) {
   try {
     const { args } = decodeFunctionData({ abi: ERC20_APPROVE_ABI, data });
@@ -7897,7 +7975,53 @@ function approvalSpender(data) {
     return null;
   }
 }
-function checkUserOpCalls(callData, address, tool) {
+function checkPerpsDepositCalls(calls, chainId, toolArgs) {
+  if (chainId !== BASE_CHAIN_ID) {
+    fail(`perps_deposit operation must run on Base (chainId ${BASE_CHAIN_ID}), got ${chainId}; refusing to sign.`);
+  }
+  const wantUnits = parsePositiveDecimal(toolArgs?.amount, 6);
+  if (wantUnits === null) {
+    fail("perps_deposit requires a positive amount argument to verify the deposit operation; refusing to sign.");
+  }
+  if (calls.length > 2 || calls.some((c) => c.value !== 0n)) {
+    fail("perps_deposit operation has unexpected calls or native value; refusing to sign.");
+  }
+  if (calls.length === 2) {
+    const [approveCall, depositCall] = calls;
+    const approved = decodeErc20AddrAmount(approveCall.data, ERC20_APPROVE_SELECTOR, false);
+    const relay = depositCall.target.toLowerCase();
+    const validDepositData = typeof depositCall.data === "string" && /^0x(?:[0-9a-fA-F]{2}){4,}$/.test(depositCall.data) && depositCall.data.slice(0, 10).toLowerCase() !== ERC20_APPROVE_SELECTOR;
+    if (!addressIs(approveCall.target, BASE_USDC) || !approved || approved.amount <= 0n || approved.amount > wantUnits || !addressIs(approved.address, relay) || !HYPERLIQUID_RELAY_DEPOSIT_CONTRACTS.has(relay) || !validDepositData) {
+      fail("perps_deposit approve+deposit calls do not match a Base USDC deposit to a Relay deposit contract; refusing to sign.");
+    }
+    return;
+  }
+  const [transferCall] = calls;
+  const transferred = decodeErc20AddrAmount(transferCall.data, ERC20_TRANSFER_SELECTOR, true);
+  if (!addressIs(transferCall.target, BASE_USDC) || !transferred || transferred.amount <= 0n || transferred.amount > wantUnits || !HYPERLIQUID_RELAY_DEPOSIT_CONTRACTS.has(transferred.address)) {
+    fail("perps_deposit call is not a Base USDC transfer to a Relay deposit contract within the requested amount; refusing to sign.");
+  }
+}
+function checkPredictionsDepositCalls(calls, chainId, toolArgs) {
+  if (chainId !== BASE_CHAIN_ID) {
+    fail(`predictions_deposit operation must run on Base (chainId ${BASE_CHAIN_ID}), got ${chainId}; refusing to sign.`);
+  }
+  const wantUnits = parsePositiveDecimal(toolArgs?.amountUsd, 6);
+  if (wantUnits === null) {
+    fail("predictions_deposit requires a positive amountUsd argument to verify the deposit operation; refusing to sign.");
+  }
+  if (calls.length !== 2 || calls.some((c) => c.value !== 0n)) {
+    fail("predictions_deposit operation must be a Base USDC approval followed by a deposit router call with zero ETH value; refusing to sign.");
+  }
+  const [approveCall, routerCall] = calls;
+  const approved = decodeErc20AddrAmount(approveCall.data, ERC20_APPROVE_SELECTOR, false);
+  const routerSelector = typeof routerCall.data === "string" ? routerCall.data.slice(0, 10).toLowerCase() : "";
+  const validRouterCall = !addressIs(routerCall.target, BASE_USDC) && !addressIs(routerCall.target, ZERO_ADDRESS) && typeof routerCall.data === "string" && /^0x(?:[0-9a-fA-F]{2}){4,}$/.test(routerCall.data) && routerSelector !== ERC20_APPROVE_SELECTOR && routerSelector !== ERC20_TRANSFER_SELECTOR && routerSelector !== ERC20_TRANSFER_FROM_SELECTOR;
+  if (!addressIs(approveCall.target, BASE_USDC) || !approved || approved.amount <= 0n || approved.amount > wantUnits || !addressIs(approved.address, routerCall.target) || !validRouterCall) {
+    fail("predictions_deposit calls do not match a Base USDC approval of its deposit router within amountUsd; refusing to sign.");
+  }
+}
+function checkUserOpCalls(callData, address2, tool, chainId, toolArgs) {
   let decoded;
   try {
     decoded = decodeFunctionData({ abi: SMART_WALLET_EXECUTE_ABI, data: callData });
@@ -7909,9 +8033,17 @@ function checkUserOpCalls(callData, address, tool) {
     fail("Operation has no calls; refusing to sign.");
   }
   for (const call2 of calls) {
-    if (isAddressEqual(call2.target, address) && call2.data && call2.data !== "0x") {
+    if (isAddressEqual(call2.target, address2) && call2.data && call2.data !== "0x") {
       fail("Operation calls this wallet with calldata (could change owners or code); refusing to sign.");
     }
+  }
+  if (tool === "perps_deposit") {
+    checkPerpsDepositCalls(calls, chainId, toolArgs);
+    return;
+  }
+  if (tool === "predictions_deposit") {
+    checkPredictionsDepositCalls(calls, chainId, toolArgs);
+    return;
   }
   if (tool !== "swap") {
     return;
@@ -7927,18 +8059,19 @@ function checkUserOpCalls(callData, address, tool) {
     }
   }
 }
-function userOpHashes(payload, address, tool) {
+function userOpHashes(payload, address2, tool, toolArgs) {
   const { userOp } = payload;
-  if (!isAddressEqual(userOp.sender, address)) {
+  if (!isAddressEqual(userOp.sender, address2)) {
     fail("Operation is for another sender; refusing to sign.");
   }
-  if (BigInt(payload.chainId) <= 0n) {
+  const chainId = BigInt(payload.chainId);
+  if (chainId <= 0n) {
     fail(`Operation has invalid chainId ${payload.chainId}; refusing to sign.`);
   }
   if (!isAddressEqual(payload.entryPoint, ENTRY_POINT_V06)) {
     fail("Operation uses an unknown EntryPoint; refusing to sign.");
   }
-  checkUserOpCalls(userOp.callData, address, tool);
+  checkUserOpCalls(userOp.callData, address2, tool, chainId, toolArgs);
   return {
     hash: getUserOperationHash({
       chainId: Number(BigInt(payload.chainId)),
@@ -7960,28 +8093,551 @@ function userOpHashes(payload, address, tool) {
     })
   };
 }
-function hashesToSign(request, address, tool) {
+var ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+var ZERO_BYTES32 = `0x${"00".repeat(32)}`;
+var PERMIT2_ADDRESS = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+var X402_EVM_TOKENS = {
+  "137": { asset: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", name: "USD Coin", version: "2" },
+  "8453": { asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", name: "USD Coin", version: "2" },
+  "42161": { asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", name: "USD Coin", version: "2" },
+  "84532": { asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", name: "USDC", version: "2" }
+};
+var HYPERLIQUID_L1_CHAIN_ID = 1337n;
+var HYPERLIQUID_MAX_BUILDER_FEE_MICRO_PCT = 100000n;
+var HYPERLIQUID_BUILDER_ADDRESSES = /* @__PURE__ */ new Set([
+  "0x5aafc1f252d544f744d17a4e734afd6efc47ede4",
+  "0x243103e0c02e8067cbd64e3b2d92b2082629fbde"
+]);
+var HYPERLIQUID_AGENT_FIELDS = [
+  { name: "source", type: "string" },
+  { name: "connectionId", type: "bytes32" }
+];
+var HYPERLIQUID_APPROVE_BUILDER_FEE_FIELDS = [
+  { name: "hyperliquidChain", type: "string" },
+  { name: "maxFeeRate", type: "string" },
+  { name: "builder", type: "address" },
+  { name: "nonce", type: "uint64" }
+];
+var HYPERLIQUID_WITHDRAW_FIELDS = [
+  { name: "hyperliquidChain", type: "string" },
+  { name: "destination", type: "string" },
+  { name: "amount", type: "string" },
+  { name: "time", type: "uint64" }
+];
+var POLYMARKET_CHAIN_ID = 137n;
+var POLYMARKET_CLOB_AUTH_ATTESTATION = "This message attests that I control the given wallet";
+var POLYMARKET_DEPOSIT_WALLET_FACTORY = "0x00000000000Fb5C9ADea0298D729A0CB3823Cc07";
+var POLYMARKET_DEPOSIT_WALLET_BEACON = "0x7A18EDfe055488A3128f01F563e5B479D92ffc3a";
+var POLYMARKET_BEACON_PREFIX = 0x6100523d8160233d3973n;
+var POLYMARKET_BEACON_CONST3 = "0x60195155f3363d3d373d3d363d602036600436635c60da";
+var POLYMARKET_BEACON_CONST2 = "0x1b60e01b36527fa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6c";
+var POLYMARKET_BEACON_CONST1 = "0xb3582b35133d50545afa5036515af43d6000803e604d573d6000fd5b3d6000f3";
+var POLYMARKET_PUSD = "0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB";
+var POLYMARKET_CTF = "0x4D97DCd97eC945f40cF65F87097ACe5EA0476045";
+var POLYMARKET_POSITION_MANAGER = "0x006F54F7f9A22e0000CC2AB60031000000ae9fEF";
+var POLYMARKET_ROUTER = "0x12121212006e4CD160D18e3f00711DA5c3372600";
+var POLYMARKET_NEG_RISK_ADAPTER = "0xd91E80cF2E7be2e162c6513ceD06f1dD0dA35296";
+var POLYMARKET_CTF_ADAPTER = "0xAdA100Db00Ca00073811820692005400218FcE1f";
+var POLYMARKET_NEG_RISK_COLLATERAL_ADAPTER = "0xadA2005600Dec949baf300f4C6120000bDB6eAab";
+var POLYMARKET_AUTO_REDEEMER = "0xa1200000d0002264C9a1698e001292D00E1b00af";
+var POLYMARKET_EXCHANGE_VERSIONS = {
+  "0xe111180000d2663c0091e4f400237545b87b996b": "2",
+  // CTFExchange
+  "0xe2222d279d744050d28e00520010520000310f59": "2",
+  // NegRiskExchange
+  "0xe3333700ca9d93003f00f0f71f8515005f6c00aa": "3"
+  // ExchangeV3
+};
+var POLYMARKET_EXCHANGES = new Set(Object.keys(POLYMARKET_EXCHANGE_VERSIONS));
+var POLYMARKET_SETTLERS = /* @__PURE__ */ new Set([...POLYMARKET_EXCHANGES, POLYMARKET_NEG_RISK_ADAPTER.toLowerCase()]);
+var POLYMARKET_ORDER_OPERATORS = /* @__PURE__ */ new Set([...POLYMARKET_SETTLERS, POLYMARKET_AUTO_REDEEMER.toLowerCase()]);
+var POLYMARKET_SHARE_LEDGERS = /* @__PURE__ */ new Set([POLYMARKET_CTF.toLowerCase(), POLYMARKET_POSITION_MANAGER.toLowerCase()]);
+var POLYMARKET_REDEEM_TARGETS = /* @__PURE__ */ new Set([
+  POLYMARKET_ROUTER.toLowerCase(),
+  POLYMARKET_CTF_ADAPTER.toLowerCase(),
+  POLYMARKET_NEG_RISK_COLLATERAL_ADAPTER.toLowerCase()
+]);
+var POLYMARKET_CLOB_AUTH_FIELDS = [
+  { name: "address", type: "address" },
+  { name: "timestamp", type: "string" },
+  { name: "nonce", type: "uint256" },
+  { name: "message", type: "string" }
+];
+var POLYMARKET_BATCH_FIELDS = [
+  { name: "wallet", type: "address" },
+  { name: "nonce", type: "uint256" },
+  { name: "deadline", type: "uint256" },
+  { name: "calls", type: "Call[]" }
+];
+var POLYMARKET_CALL_FIELDS = [
+  { name: "target", type: "address" },
+  { name: "value", type: "uint256" },
+  { name: "data", type: "bytes" }
+];
+var POLYMARKET_ORDER_FIELDS = [
+  { name: "salt", type: "uint256" },
+  { name: "maker", type: "address" },
+  { name: "signer", type: "address" },
+  { name: "tokenId", type: "uint256" },
+  { name: "makerAmount", type: "uint256" },
+  { name: "takerAmount", type: "uint256" },
+  { name: "side", type: "uint8" },
+  { name: "signatureType", type: "uint8" },
+  { name: "timestamp", type: "uint256" },
+  { name: "metadata", type: "bytes32" },
+  { name: "builder", type: "bytes32" }
+];
+var POLYMARKET_TYPED_DATA_SIGN_FIELDS = [
+  { name: "contents", type: "Order" },
+  { name: "name", type: "string" },
+  { name: "version", type: "string" },
+  { name: "chainId", type: "uint256" },
+  { name: "verifyingContract", type: "address" },
+  { name: "salt", type: "bytes32" }
+];
+var EIP3009_FIELDS = [
+  { name: "from", type: "address" },
+  { name: "to", type: "address" },
+  { name: "value", type: "uint256" },
+  { name: "validAfter", type: "uint256" },
+  { name: "validBefore", type: "uint256" },
+  { name: "nonce", type: "bytes32" }
+];
+var DEPOSIT_WALLET_CALL_ABI = parseAbi([
+  "function approve(address spender, uint256 value) returns (bool)",
+  "function transfer(address to, uint256 value) returns (bool)",
+  "function setApprovalForAll(address operator, bool approved)"
+]);
+function isPlainObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function parseUint256(raw) {
+  if (typeof raw === "bigint") return raw >= 0n ? raw : null;
+  if (typeof raw === "number") return Number.isSafeInteger(raw) && raw >= 0 ? BigInt(raw) : null;
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^\d+$/.test(s) || /^0x[0-9a-fA-F]+$/.test(s)) return BigInt(s);
+  }
+  return null;
+}
+function parsePositiveChainId(raw) {
+  const n = parseUint256(raw);
+  return n !== null && n > 0n ? n : null;
+}
+function parsePositiveDecimal(raw, decimals) {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!match) return null;
+  const frac = match[2] ?? "";
+  if (frac.length > decimals) return null;
+  const scaled = BigInt(match[1]) * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, "0") || "0");
+  return scaled > 0n ? scaled : null;
+}
+function fieldsEqual(got, want) {
+  if (!Array.isArray(got) || got.length !== want.length) return false;
+  for (let i = 0; i < want.length; i++) {
+    if (!isPlainObject(got[i]) || got[i].name !== want[i].name || got[i].type !== want[i].type) return false;
+  }
+  return true;
+}
+function hasExactTypeKeys(types2, expectedKeys) {
+  const keys = Object.keys(types2).filter((k) => k !== "EIP712Domain");
+  return keys.length === expectedKeys.length && expectedKeys.every((k) => Object.hasOwn(types2, k));
+}
+function isHexAddress(v) {
+  return typeof v === "string" && isAddress(v, { strict: false });
+}
+function derivePolymarketDepositWallet(ownerAddress) {
+  if (!isHexAddress(ownerAddress)) {
+    fail("Invalid wallet address for deposit-wallet derivation.");
+  }
+  const args = encodeAbiParameters(
+    [{ type: "address" }, { type: "address" }],
+    [POLYMARKET_DEPOSIT_WALLET_FACTORY, ownerAddress.toLowerCase()]
+  );
+  const prefixHex = `0x${(POLYMARKET_BEACON_PREFIX + (64n << 56n)).toString(16).padStart(20, "0")}`;
+  const initCodeHash = keccak256(
+    concat([
+      prefixHex,
+      POLYMARKET_DEPOSIT_WALLET_BEACON,
+      POLYMARKET_BEACON_CONST3,
+      POLYMARKET_BEACON_CONST2,
+      POLYMARKET_BEACON_CONST1,
+      args
+    ])
+  );
+  const salt = keccak256(args);
+  const create2Hash = keccak256(concat(["0xff", POLYMARKET_DEPOSIT_WALLET_FACTORY, salt, initCodeHash]));
+  return `0x${create2Hash.slice(-40)}`;
+}
+function normalizeAndHashTypedData(td) {
+  if (!isPlainObject(td) || typeof td.primaryType !== "string" || !td.primaryType || !isPlainObject(td.types) || !isPlainObject(td.message) || td.domain !== void 0 && !isPlainObject(td.domain)) {
+    fail("eip712 payload is missing typedData; refusing to sign.");
+  }
+  const domain = td.domain ? { ...td.domain } : {};
+  let chainId = null;
+  if (domain.chainId !== void 0) {
+    chainId = parsePositiveChainId(domain.chainId);
+    if (chainId === null) {
+      fail("Invalid eip712 domain chainId; refusing to sign.");
+    }
+    domain.chainId = chainId <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(chainId) : chainId;
+  }
+  const types2 = { ...td.types };
+  delete types2.EIP712Domain;
+  try {
+    const hash2 = hashTypedData({
+      domain,
+      types: types2,
+      primaryType: td.primaryType,
+      message: td.message
+    });
+    return { domain, chainId, types: types2, primaryType: td.primaryType, message: td.message, hash: hash2 };
+  } catch (err) {
+    fail(`Invalid eip712 typedData (${err instanceof Error ? err.message : String(err)}); refusing to sign.`);
+  }
+}
+function normalizeSignType(rawType) {
+  if (typeof rawType !== "string") return "";
+  switch (rawType.trim().toLowerCase()) {
+    case "personal_sign":
+    case "personal":
+    case "0x45":
+      return "personal_sign";
+    case "typed_data":
+    case "eip712":
+    case "eip-712":
+    case "0x01":
+      return "typed_data";
+    default:
+      return "";
+  }
+}
+function personalSignHashes(payload, tool, toolArgs) {
+  if (typeof payload?.message !== "string" || payload.message.length === 0) {
+    fail("personal_sign payload is missing message; refusing to sign.");
+  }
+  if (tool !== "sign") {
+    fail(`Wallet MCP asked for an unexpected personal_sign signature on ${tool}. Nothing was signed.`);
+  }
+  if (normalizeSignType(toolArgs?.type) !== "personal_sign" || typeof toolArgs?.data?.message !== "string" || payload.message !== toolArgs.data.message) {
+    fail("personal_sign message does not match the caller's sign arguments; refusing to sign.");
+  }
+  return { hash: hashMessage(payload.message) };
+}
+function isHyperliquidL1Agent(norm) {
+  return norm.domain.name === "Exchange" && norm.domain.version === "1" && norm.chainId === HYPERLIQUID_L1_CHAIN_ID && norm.domain.salt === void 0 && addressIs(norm.domain.verifyingContract, ZERO_ADDRESS) && norm.primaryType === "Agent" && hasExactTypeKeys(norm.types, ["Agent"]) && fieldsEqual(norm.types.Agent, HYPERLIQUID_AGENT_FIELDS);
+}
+function isHyperliquidApproveBuilderFee(norm) {
+  if (norm.domain.name !== "HyperliquidSignTransaction" || norm.domain.version !== "1" || norm.chainId === null || norm.domain.salt !== void 0 || !addressIs(norm.domain.verifyingContract, ZERO_ADDRESS) || norm.primaryType !== "HyperliquidTransaction:ApproveBuilderFee" || !hasExactTypeKeys(norm.types, ["HyperliquidTransaction:ApproveBuilderFee"]) || !fieldsEqual(norm.types["HyperliquidTransaction:ApproveBuilderFee"], HYPERLIQUID_APPROVE_BUILDER_FEE_FIELDS)) {
+    return false;
+  }
+  const { hyperliquidChain, maxFeeRate, builder } = norm.message;
+  if (hyperliquidChain !== "Mainnet" || !isHexAddress(builder) || !HYPERLIQUID_BUILDER_ADDRESSES.has(builder.toLowerCase())) {
+    return false;
+  }
+  if (typeof maxFeeRate !== "string" || !maxFeeRate.endsWith("%")) return false;
+  const feeRate = parsePositiveDecimal(maxFeeRate.slice(0, -1), 6);
+  return feeRate !== null && feeRate <= HYPERLIQUID_MAX_BUILDER_FEE_MICRO_PCT;
+}
+function verifyPerpsEip712(norm, sessionAddress, tool, toolArgs) {
+  if (tool === "perps_withdraw") {
+    const okDomain = norm.domain.name === "HyperliquidSignTransaction" && norm.domain.version === "1" && norm.chainId !== null && norm.domain.salt === void 0 && addressIs(norm.domain.verifyingContract, ZERO_ADDRESS) && norm.primaryType === "HyperliquidTransaction:Withdraw" && hasExactTypeKeys(norm.types, ["HyperliquidTransaction:Withdraw"]) && fieldsEqual(norm.types["HyperliquidTransaction:Withdraw"], HYPERLIQUID_WITHDRAW_FIELDS);
+    const msgAmount = parsePositiveDecimal(norm.message.amount, 6);
+    const reqAmount = parsePositiveDecimal(toolArgs?.amount, 6);
+    if (!okDomain || norm.message.hyperliquidChain !== "Mainnet" || !addressIs(norm.message.destination, sessionAddress) || msgAmount === null || reqAmount === null || msgAmount !== reqAmount) {
+      fail("perps_withdraw typed data does not match a Hyperliquid withdrawal to this wallet for the requested amount; refusing to sign.");
+    }
+    return;
+  }
+  if (tool === "perps_place_order") {
+    if (!isHyperliquidL1Agent(norm) && !isHyperliquidApproveBuilderFee(norm)) {
+      fail("perps_place_order typed data is not a Hyperliquid L1 order or builder-fee approval; refusing to sign.");
+    }
+    return;
+  }
+  if (!isHyperliquidL1Agent(norm)) {
+    fail(`${tool} typed data is not a Hyperliquid L1 Exchange action; refusing to sign.`);
+  }
+}
+function isPolymarketClobAuth(norm, sessionAddress) {
+  return norm.domain.name === "ClobAuthDomain" && norm.domain.version === "1" && norm.chainId === POLYMARKET_CHAIN_ID && norm.domain.verifyingContract === void 0 && norm.domain.salt === void 0 && norm.primaryType === "ClobAuth" && hasExactTypeKeys(norm.types, ["ClobAuth"]) && fieldsEqual(norm.types.ClobAuth, POLYMARKET_CLOB_AUTH_FIELDS) && addressIs(norm.message.address, sessionAddress) && norm.message.message === POLYMARKET_CLOB_AUTH_ATTESTATION;
+}
+var POLYMARKET_PRICE_SCALE = 10n ** 18n;
+var POLYMARKET_SIGNATURE_TYPE_POLY1271 = 3n;
+function polymarketTakerRoundingUlp(rawLimit) {
+  const s = String(rawLimit).trim();
+  const dot = s.indexOf(".");
+  const frac = dot === -1 ? "" : s.slice(dot + 1).replace(/0+$/, "");
+  if (frac.length > 4) return null;
+  return 10n ** BigInt(4 - frac.length);
+}
+function isPolymarketOrder(norm, depositWallet, toolArgs) {
+  const exchange = typeof norm.domain.verifyingContract === "string" ? norm.domain.verifyingContract.toLowerCase() : "";
+  const expectedVersion = Object.hasOwn(POLYMARKET_EXCHANGE_VERSIONS, exchange) ? POLYMARKET_EXCHANGE_VERSIONS[exchange] : null;
+  if (norm.domain.name !== "Polymarket CTF Exchange" || expectedVersion === null || norm.domain.version !== expectedVersion || norm.chainId !== POLYMARKET_CHAIN_ID || norm.domain.salt !== void 0 || norm.primaryType !== "TypedDataSign" || !hasExactTypeKeys(norm.types, ["TypedDataSign", "Order"]) || !fieldsEqual(norm.types.TypedDataSign, POLYMARKET_TYPED_DATA_SIGN_FIELDS) || !fieldsEqual(norm.types.Order, POLYMARKET_ORDER_FIELDS)) {
+    return false;
+  }
+  const m = norm.message;
+  if (m.name !== "DepositWallet" || m.version !== "1" || parsePositiveChainId(m.chainId) !== POLYMARKET_CHAIN_ID || !addressIs(m.verifyingContract, depositWallet) || typeof m.salt !== "string" || m.salt.toLowerCase() !== ZERO_BYTES32 || !isPlainObject(m.contents) || !addressIs(m.contents.maker, depositWallet) || !addressIs(m.contents.signer, depositWallet) || parseUint256(m.contents.signatureType) !== POLYMARKET_SIGNATURE_TYPE_POLY1271) {
+    return false;
+  }
+  const order = m.contents;
+  const requestedSide = typeof toolArgs?.side === "string" ? toolArgs.side.trim().toLowerCase() : "";
+  const isBuy = requestedSide === "buy";
+  if (!isBuy && requestedSide !== "sell") return false;
+  const wantTokenId = parseUint256(toolArgs?.tokenId);
+  const orderTokenId = parseUint256(order.tokenId);
+  const makerAmount = parseUint256(order.makerAmount);
+  const takerAmount = parseUint256(order.takerAmount);
+  const maxMakerAmount = parsePositiveDecimal(isBuy ? toolArgs?.amountUsd : toolArgs?.shares, 6);
+  if (wantTokenId === null || orderTokenId !== wantTokenId || parseUint256(order.side) !== (isBuy ? 0n : 1n) || makerAmount === null || makerAmount <= 0n || takerAmount === null || takerAmount <= 0n || maxMakerAmount === null || makerAmount > maxMakerAmount) {
+    return false;
+  }
+  const pusd = isBuy ? makerAmount : takerAmount;
+  const shares = isBuy ? takerAmount : makerAmount;
+  if (pusd > shares) return false;
+  if (toolArgs?.limitPrice !== void 0 && String(toolArgs.limitPrice).trim() !== "") {
+    const limitPrice = parsePositiveDecimal(toolArgs.limitPrice, 18);
+    if (limitPrice === null || limitPrice > POLYMARKET_PRICE_SCALE) return false;
+    if (!isBuy) {
+      return takerAmount * POLYMARKET_PRICE_SCALE >= limitPrice * makerAmount;
+    }
+    if (makerAmount * POLYMARKET_PRICE_SCALE <= limitPrice * takerAmount) return true;
+    const takerUlp = polymarketTakerRoundingUlp(toolArgs.limitPrice);
+    return takerUlp !== null && makerAmount * POLYMARKET_PRICE_SCALE <= limitPrice * (takerAmount + takerUlp);
+  }
+  return true;
+}
+function decodeDepositWalletCall(call2) {
+  if (!isPlainObject(call2) || !isHexAddress(call2.target) || parseUint256(call2.value) !== 0n || typeof call2.data !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(call2.data)) {
+    return null;
+  }
+  let decoded = null;
+  try {
+    decoded = decodeFunctionData({ abi: DEPOSIT_WALLET_CALL_ABI, data: call2.data });
+  } catch {
+  }
+  return { target: call2.target.toLowerCase(), data: call2.data, decoded };
+}
+function isPolymarketBatch(norm, depositWallet, checkCalls) {
+  if (norm.domain.name !== "DepositWallet" || norm.domain.version !== "1" || norm.chainId !== POLYMARKET_CHAIN_ID || norm.domain.salt !== void 0 || !addressIs(norm.domain.verifyingContract, depositWallet) || norm.primaryType !== "Batch" || !hasExactTypeKeys(norm.types, ["Batch", "Call"]) || !fieldsEqual(norm.types.Batch, POLYMARKET_BATCH_FIELDS) || !fieldsEqual(norm.types.Call, POLYMARKET_CALL_FIELDS) || !addressIs(norm.message.wallet, depositWallet) || !Array.isArray(norm.message.calls) || norm.message.calls.length === 0) {
+    return false;
+  }
+  const parsed = [];
+  for (const rawCall of norm.message.calls) {
+    const c = decodeDepositWalletCall(rawCall);
+    if (!c) return false;
+    parsed.push(c);
+  }
+  return checkCalls(parsed);
+}
+function verifyPredictionsEip712(norm, sessionAddress, tool, toolArgs) {
+  if (isPolymarketClobAuth(norm, sessionAddress)) return;
+  const depositWallet = derivePolymarketDepositWallet(sessionAddress);
+  if (tool === "predictions_place_order") {
+    if (isPolymarketOrder(norm, depositWallet, toolArgs)) return;
+    const okApprovalBatch = isPolymarketBatch(
+      norm,
+      depositWallet,
+      (calls) => calls.every((c) => {
+        if (!c.decoded) return false;
+        if (c.decoded.functionName === "approve" && addressIs(c.target, POLYMARKET_PUSD)) {
+          return POLYMARKET_SETTLERS.has(String(c.decoded.args[0]).toLowerCase());
+        }
+        if (c.decoded.functionName === "setApprovalForAll" && POLYMARKET_SHARE_LEDGERS.has(c.target)) {
+          return POLYMARKET_ORDER_OPERATORS.has(String(c.decoded.args[0]).toLowerCase()) && c.decoded.args[1] === true;
+        }
+        return false;
+      })
+    );
+    if (!okApprovalBatch) {
+      fail("predictions_place_order typed data is not a Polymarket ClobAuth, order, or trading-approval batch for this wallet; refusing to sign.");
+    }
+    return;
+  }
+  if (tool === "predictions_withdraw") {
+    const wantAmount = toolArgs?.amountUsd !== void 0 && toolArgs?.amountUsd !== "" ? parsePositiveDecimal(toolArgs.amountUsd, 6) : null;
+    if (toolArgs?.amountUsd !== void 0 && toolArgs?.amountUsd !== "" && wantAmount === null) {
+      fail("predictions_withdraw amountUsd argument is invalid; refusing to sign.");
+    }
+    const okWithdrawBatch = isPolymarketBatch(norm, depositWallet, (calls) => {
+      if (calls.length !== 1) return false;
+      const c = calls[0];
+      if (!c.decoded || c.decoded.functionName !== "transfer" || !addressIs(c.target, POLYMARKET_PUSD)) return false;
+      const [to, value] = c.decoded.args;
+      if (!addressIs(to, sessionAddress) || value <= 0n) return false;
+      return wantAmount === null || value === wantAmount;
+    });
+    if (!okWithdrawBatch) {
+      fail("predictions_withdraw typed data is not a Polymarket ClobAuth or pUSD withdrawal to this wallet; refusing to sign.");
+    }
+    return;
+  }
+  if (tool === "predictions_redeem") {
+    const okRedeemBatch = isPolymarketBatch(
+      norm,
+      depositWallet,
+      (calls) => calls.every((c) => {
+        if (POLYMARKET_REDEEM_TARGETS.has(c.target)) return true;
+        if (c.decoded?.functionName === "setApprovalForAll" && POLYMARKET_SHARE_LEDGERS.has(c.target)) {
+          return POLYMARKET_REDEEM_TARGETS.has(String(c.decoded.args[0]).toLowerCase()) && c.decoded.args[1] === true;
+        }
+        return false;
+      })
+    );
+    if (!okRedeemBatch) {
+      fail("predictions_redeem typed data is not a Polymarket ClobAuth or redemption batch for this wallet; refusing to sign.");
+    }
+    return;
+  }
+  fail(`Unexpected predictions signing tool ${tool}; refusing to sign.`);
+}
+function verifyX402Eip712(norm, sessionAddress, toolArgs) {
+  const maxUnits = parsePositiveDecimal(toolArgs?.maxPayment, 6);
+  if (maxUnits === null) {
+    fail("initiate_x402_request requires a valid positive maxPayment argument to verify the payment cap; refusing to sign.");
+  }
+  const token = norm.chainId !== null && Object.hasOwn(X402_EVM_TOKENS, String(norm.chainId)) ? X402_EVM_TOKENS[String(norm.chainId)] : null;
+  if (!token) {
+    fail("initiate_x402_request typed data targets an unsupported chain; refusing to sign.");
+  }
+  if (norm.primaryType === "TransferWithAuthorization" || norm.primaryType === "ReceiveWithAuthorization") {
+    const value = parseUint256(norm.message.value);
+    if (norm.domain.name !== token.name || norm.domain.version !== token.version || norm.domain.salt !== void 0 || !addressIs(norm.domain.verifyingContract, token.asset) || !hasExactTypeKeys(norm.types, [norm.primaryType]) || !fieldsEqual(norm.types[norm.primaryType], EIP3009_FIELDS) || !addressIs(norm.message.from, sessionAddress) || !isHexAddress(norm.message.to) || value === null || value === 0n || value > maxUnits) {
+      fail("initiate_x402_request EIP-3009 authorization failed token, payer, or maxPayment checks; refusing to sign.");
+    }
+    return;
+  }
+  if (norm.primaryType === "PermitWitnessTransferFrom" || norm.primaryType === "PermitTransferFrom") {
+    const permitted = norm.message.permitted;
+    const amount = isPlainObject(permitted) ? parseUint256(permitted.amount) : null;
+    const witnessOk = norm.primaryType === "PermitTransferFrom" || isPlainObject(norm.message.witness) && isHexAddress(norm.message.witness.to);
+    if (norm.domain.name !== "Permit2" || norm.domain.version !== void 0 && norm.domain.version !== "" || norm.domain.salt !== void 0 || !addressIs(norm.domain.verifyingContract, PERMIT2_ADDRESS) || !isPlainObject(permitted) || !addressIs(permitted.token, token.asset) || amount === null || amount === 0n || amount > maxUnits || !isHexAddress(norm.message.spender) || !witnessOk) {
+      fail("initiate_x402_request Permit2 authorization failed token, contract, or maxPayment checks; refusing to sign.");
+    }
+    return;
+  }
+  fail(`initiate_x402_request returned unsupported EIP-712 primaryType ${norm.primaryType}; refusing to sign.`);
+}
+function verifySignEip712(norm, toolArgs) {
+  if (normalizeSignType(toolArgs?.type) !== "typed_data" || !isPlainObject(toolArgs?.data)) {
+    fail("eip712 sign request does not match caller typed_data arguments; refusing to sign.");
+  }
+  const expected = normalizeAndHashTypedData(toolArgs.data);
+  if (norm.hash.toLowerCase() !== expected.hash.toLowerCase() || norm.primaryType !== expected.primaryType) {
+    fail("Wallet MCP returned different typedData than the caller passed to sign; refusing to sign.");
+  }
+}
+function eip712Hashes(payload, sessionAddress, tool, toolArgs) {
+  const norm = normalizeAndHashTypedData(payload?.typedData);
+  if (tool === "sign") {
+    verifySignEip712(norm, toolArgs);
+  } else if (tool === "initiate_x402_request") {
+    verifyX402Eip712(norm, sessionAddress, toolArgs);
+  } else if (tool.startsWith("perps_")) {
+    verifyPerpsEip712(norm, sessionAddress, tool, toolArgs);
+  } else if (tool.startsWith("predictions_")) {
+    verifyPredictionsEip712(norm, sessionAddress, tool, toolArgs);
+  } else {
+    fail(`Wallet MCP asked for an unexpected eip712 signature on ${tool}. Nothing was signed.`);
+  }
+  return { hash: norm.hash };
+}
+function hashesToSign(request, address2, tool, toolArgs) {
   if (request.kind === "eip7702_delegation") {
-    return eip7702Hashes(request.payload, address);
+    return eip7702Hashes(request.payload, address2);
   }
   if (request.kind === "user_operation_v06") {
-    return userOpHashes(request.payload, address, tool);
+    return userOpHashes(request.payload, address2, tool, toolArgs);
+  }
+  if (request.kind === "personal_sign") {
+    return personalSignHashes(request.payload, tool, toolArgs);
+  }
+  if (request.kind === "eip712") {
+    return eip712Hashes(request.payload, address2, tool, toolArgs);
   }
   fail(`Unsupported signature kind ${request.kind}.`);
 }
-var SIGNING_TOOLS = ["send", "send_calls", "swap"];
-async function signRequests(session, key, initialResult, { setupOnly = false, idempotencyKey, tool } = {}) {
+function verifyListedHashes(request, hashes) {
+  if (!Array.isArray(request.hashes)) {
+    fail("Wallet MCP returned missing or malformed hashes; refusing to sign.");
+  }
+  const expectedPurposes = Object.keys(hashes);
+  if (request.hashes.length !== expectedPurposes.length) {
+    fail("Wallet MCP returned an unexpected number of hashes; refusing to sign.");
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of request.hashes) {
+    if (!entry || typeof entry.purpose !== "string" || typeof entry.hash !== "string" || seen.has(entry.purpose) || !Object.hasOwn(hashes, entry.purpose)) {
+      fail(`Wallet MCP returned an unexpected hash entry (${entry?.purpose ?? "unknown"}); refusing to sign.`);
+    }
+    seen.add(entry.purpose);
+    const recomputed = hashes[entry.purpose];
+    if (recomputed.toLowerCase() !== entry.hash.toLowerCase()) {
+      fail(
+        `Recomputed ${entry.purpose} hash (${recomputed}) does not match Wallet MCP's hash (${entry.hash}); refusing to sign.`
+      );
+    }
+  }
+}
+var USER_OP_KINDS = ["eip7702_delegation", "user_operation_v06"];
+var EIP712_KINDS = ["eip712"];
+var SIGN_KINDS = ["eip712", "personal_sign"];
+var SIGNING_TOOLS = {
+  send: { kinds: USER_OP_KINDS, lostReply: "userOp" },
+  send_calls: { kinds: USER_OP_KINDS, lostReply: "userOp" },
+  swap: { kinds: USER_OP_KINDS, lostReply: "userOp" },
+  sign: { kinds: SIGN_KINDS, maxRounds: 1, lostReply: "none" },
+  initiate_x402_request: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "x402" },
+  perps_deposit: { kinds: USER_OP_KINDS, singleKind: "user_operation_v06", lostReply: "userOp" },
+  perps_place_order: { kinds: EIP712_KINDS, maxRounds: 3, lostReply: "perps" },
+  perps_modify_order: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  perps_cancel: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  perps_update_leverage: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  perps_update_isolated_margin: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  perps_enable_unified_account: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  perps_withdraw: { kinds: EIP712_KINDS, maxRounds: 1, lostReply: "perps" },
+  predictions_deposit: { kinds: USER_OP_KINDS, singleKind: "user_operation_v06", lostReply: "userOp" },
+  predictions_place_order: { kinds: EIP712_KINDS, singlePrimaryType: "TypedDataSign", lostReply: "none" },
+  predictions_withdraw: { kinds: EIP712_KINDS, singlePrimaryType: "Batch", lostReply: "none" },
+  predictions_redeem: { kinds: EIP712_KINDS, lostReply: "none" }
+};
+var MAX_SIGNING_ROUNDS = 6;
+async function signRequests(session, key, initialResult, { setupOnly = false, idempotencyKey, tool, toolArgs } = {}) {
   const signed = [];
   const smartWalletSetUp = [];
   let result = initialResult;
-  for (let round = 0; round < 4 && result.signature_required; round++) {
+  let signedPrimaryActions = 0;
+  for (let round = 0; round < MAX_SIGNING_ROUNDS && result.signature_required; round++) {
     if (setupOnly && result.kind !== "eip7702_delegation") {
       fail("Login setup may only sign EIP-7702 delegation; refusing to sign.");
     }
-    if (!setupOnly && !SIGNING_TOOLS.includes(tool)) {
-      fail(`Wallet MCP asked for a signature on ${tool}, which is not a write this script signs for. Nothing was signed.`);
+    if (!setupOnly) {
+      const policy = Object.hasOwn(SIGNING_TOOLS, tool) ? SIGNING_TOOLS[tool] : null;
+      if (!policy) {
+        fail(`Wallet MCP asked for a signature on ${tool}, which is not a write this script signs for. Nothing was signed.`);
+      }
+      if (!policy.kinds.includes(result.kind)) {
+        fail(`Wallet MCP asked for an unexpected ${result.kind} signature on ${tool}. Nothing was signed.`);
+      }
+      if (policy.maxRounds !== void 0 && round >= policy.maxRounds) {
+        fail(
+          policy.maxRounds === 1 ? `${tool} returned an unexpected second signature request; refusing to sign.` : `${tool} exceeded its limit of ${policy.maxRounds} signature requests; refusing to sign.`
+        );
+      }
+      const primaryType = result.kind === "eip712" ? result.payload?.typedData?.primaryType : null;
+      const isPrimaryAction = policy.singleKind !== void 0 && result.kind === policy.singleKind || policy.singlePrimaryType !== void 0 && primaryType === policy.singlePrimaryType;
+      if (isPrimaryAction && signedPrimaryActions > 0) {
+        fail(`${tool} returned a second ${primaryType ?? result.kind} signature request; refusing to sign.`);
+      }
+      if (isPrimaryAction) {
+        signedPrimaryActions++;
+      }
     }
-    const hashes = hashesToSign(result, session.address, tool);
+    const hashes = hashesToSign(result, session.address, tool, toolArgs);
+    verifyListedHashes(result, hashes);
     const signatures = [];
     for (const [purpose, hash2] of Object.entries(hashes)) {
       signatures.push({
@@ -8004,7 +8660,12 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
       );
     } catch (err) {
       const msg = err instanceof Fail ? err.message : `Unexpected error: ${err.message}`;
-      const wrapped = new Fail(msg, { requestId, ...idempotencyKey ? { idempotencyKey } : {} });
+      const lost = Boolean(err?.retryable) && !setupOnly ? lostReplyHint(tool) : null;
+      const wrapped = new Fail(lost ? `${msg} ${lost.text}` : msg, {
+        requestId,
+        ...idempotencyKey ? { idempotencyKey } : {},
+        ...lost?.unknown ? { outcome: "unknown" } : {}
+      });
       wrapped.retryable = Boolean(err?.retryable);
       throw wrapped;
     }
@@ -8173,14 +8834,14 @@ async function create(...args) {
     );
   }
   const key = generatePrivateKey();
-  const { address } = privateKeyToAccount(key);
-  writeSecret(`key:${address}`, key);
-  if (readSecret(`key:${address}`) !== key) {
+  const { address: address2 } = privateKeyToAccount(key);
+  writeSecret(`key:${address2}`, key);
+  if (readSecret(`key:${address2}`) !== key) {
     fail("The OS keychain did not keep the new key; nothing was created.");
   }
   const session = {
     base: checkedBase(process.env.WALLET_MCP_BASE || DEFAULT_BASE),
-    address,
+    address: address2,
     ...src ? { src } : {}
   };
   saveSession(session);
@@ -8188,7 +8849,7 @@ async function create(...args) {
   const nameApplied = !walletLabel || name === walletLabel;
   return {
     ok: true,
-    address,
+    address: address2,
     ...name ? { name } : {},
     ...!nameApplied ? { requestedName: walletLabel, nameApplied: false } : {},
     baseSetup
@@ -8213,7 +8874,7 @@ async function runTool(session, key, tool, args) {
       "This signing operation requires a caller-supplied idempotencyKey. Generate and retain a unique key for each intended operation and pass it in the tool arguments. Reuse that same key when retrying the operation; do not generate a new key after a timeout or unknown outcome."
     );
   }
-  const result = await signRequests(session, key, initial, { idempotencyKey: args.idempotencyKey, tool });
+  const result = await signRequests(session, key, initial, { idempotencyKey: args.idempotencyKey, tool, toolArgs: args });
   return { ...result, ...args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : {} };
 }
 async function fundingLink(rawChain = "base") {
@@ -8268,8 +8929,13 @@ async function tools(name) {
   }
   return { ok: true, tools: list };
 }
+async function address() {
+  const session = loadSession();
+  return { ok: true, address: session.address };
+}
 var COMMANDS = {
   create,
+  address,
   tools,
   "funding-link": fundingLink,
   call
@@ -8279,7 +8945,7 @@ async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!Object.hasOwn(COMMANDS, command)) {
     fail(
-      "Usage: agent-wallet.mjs create [--name <name>] [--src <source>] | tools [tool] | funding-link [chain] | call <tool> ['<json args>']"
+      "Usage: agent-wallet.mjs create [--name <name>] [--src <source>] | address | tools [tool] | funding-link [chain] | call <tool> ['<json args>']"
     );
   }
   const output = await COMMANDS[command](...rest);
