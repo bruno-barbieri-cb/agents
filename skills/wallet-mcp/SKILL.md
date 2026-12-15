@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.15
+version: 0.4.22
 description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
@@ -15,7 +15,7 @@ The Wallet MCP server's tool descriptions are the source of truth. This skill te
 
 When Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Wallet MCP tool is callable, the server isn't installed. Then:
 
-- If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, read [references/agent-key-mode.md](./references/agent-key-mode.md) yourself and run the wallet creation flow directly in the main conversation (do not delegate it to a subagent). That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install; creating a wallet is not finished until you show both verbatim disclaimers and ask the post-creation naming question (local label, Basename, or ENS) in the same turn.
+- If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, read [references/agent-key-mode.md](./references/agent-key-mode.md) yourself and run the wallet creation flow directly in the main conversation (do not delegate it to a subagent). That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install; creating a wallet is not finished until you show both verbatim disclaimers and ask the post-creation naming question (local label, Basename, or ENS) in the same turn. When the user comes back saying the wallet is funded, follow "After the first funding" there: check the real balance with `get_portfolio` and offer the starter tasks once. A Local Agent Wallet is EVM only, with no Solana address: if the user wants to hold, receive, send or swap anything on Solana, read [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) and offer that instead before you create anything.
 - Otherwise, send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop. If the user hasn't said which they want, ask: use their existing Coinbase Wallet (install the MCP and sign in), or have the agent create its own wallet with a new private key (self-custodial; if the key is lost, the funds are lost).
 
 **Install source.** If the page that sent you named a Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. If Wallet MCP is already connected, leave that connection as it is: don't reinstall it to add a source. "Installation" below shows the exact form, and the Local Agent Wallet helper takes the same source as `create --src <source>`.
@@ -91,14 +91,14 @@ Every session runs in one of three modes. **Before any write, read the session a
 |---|---|---|---|
 | **Approval** (default) | The user, in their Base Account | The tool returns `approvalUrl` + `requestId`. The user opens the link and approves, then you poll `get_request_status`. | The user reviews and approves every operation. No agent spend limit applies. |
 | **Headless** (autonomous agent wallet) | The session's bound agent wallet, through Coinbase's wallet infrastructure | The tool submits directly and returns the outcome, with no approval step. | A spend limit the user saved for that agent wallet, operation rate limits, and an expiring grant. |
-| **Local Agent Wallet** | The agent's own EVM key | The tool returns `signature_required`. You check the payload, sign the hashes and call `submit_signature`. | No user spend limit. Per-address rate limits only. |
+| **Local Agent Wallet** | The agent's own EVM key (EVM chains only, no Solana) | The tool returns `signature_required`. You check the payload, sign the hashes and call `submit_signature`. | No user spend limit. Per-address rate limits only. |
 
 Rules for every mode:
 
 - **Approval mode** only acts through approval links. Never invent an approval link, and never describe a link as done before `get_request_status` says so.
 - **Headless sessions** act only from the session's bound agent wallet, and wallet-scoped reads default to that wallet too. `get_wallets` returns only that wallet, not the user's Base Account. Headless writes need `idempotencyKey` on the tools that ask for it.
 - **A headless refusal is not a fallback to approval mode.** If a headless write is refused (over the limit, the tool isn't enabled for headless, the chain isn't enabled, no gas), report the refusal and its link or next step. Don't switch wallets or quietly create an approval request instead.
-- **Local Agent Wallet sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund`, `submit_signature` and `set_wallet_label` (renames the wallet). They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any predictions write. Perps writes return `signature_required` (see [Local Agent Wallet signing loop](#local-agent-wallet-signing-loop)). Perps reads and predictions market reads stay available. `submit_signature` and `set_wallet_label` exist only in Local Agent Wallet sessions. Local Agent Wallet mode may not be available on every deployment.
+- **Local Agent Wallet sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund`, `submit_signature` and `set_wallet_label` (renames the wallet). They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any predictions write. Perps writes return `signature_required` (see [Local Agent Wallet signing loop](#local-agent-wallet-signing-loop)). Perps reads and predictions market reads stay available. `submit_signature` and `set_wallet_label` exist only in Local Agent Wallet sessions. Local Agent Wallet mode may not be available on every deployment. These sessions are EVM only: for anything on Solana, see [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet).
 
 ### Headless spend limits
 
@@ -154,17 +154,30 @@ What works where (approval mode, EVM):
 - **Cross-chain swaps**: set `toChain` to another supported mainnet. The asset arrives at the same wallet address on `toChain`, usually within minutes. From an EVM chain, `toChain` may also be `solana` (delivered to the session's Solana address). From `solana`, `toChain` may be an EVM mainnet (delivered to the session's EVM address, or in headless mode to the agent wallet's EVM address). Local Agent Wallet sessions can only deliver cross-chain swaps to EVM chains. Cross-chain swaps may be turned off.
 - **Solana** is available only on deployments that enable it. When enabled:
   - Reads (`get_portfolio`, `get_transaction_history`, `search_tokens`, `chain_rpc_request`) and receiving (`fund` via Solana Pay) work.
-  - They need a session with a Solana address (`get_wallets` → `baseAccount.solana`). Older sessions must sign in again.
+  - They need a session with a Solana address (`get_wallets` → `baseAccount.solana`). Older sessions must sign in again. A Local Agent Wallet session never has one: see [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet).
   - Solana addresses are base58 and case-sensitive. Pass them exactly as returned.
   - `sign` and `send_calls` don't support Solana.
   - `send` and `swap` on Solana (SOL, USDC or SPL mints; recipients must be base58 addresses, with no name resolution) appear only where enabled: in approval mode the Base Account prepares the transaction and shows the quote and fees, and headless agent wallets with a Solana account can send SOL, USDC or priceable classic SPL tokens and swap directly.
+
+### Solana needs a hosted agent wallet
+
+A Local Agent Wallet is EVM only. Its key is an Ethereum key, its sign-in proves only that key, and the session has no Solana address: `get_wallets` lists no Solana entry and only EVM chains, `fund`, `send` and `swap` on `solana` are refused, a cross-chain swap can't deliver to Solana, and wallet-scoped reads can't be pointed at Solana. This is a limit of the mode, not of the deployment, the harness or the day. Don't work around it: don't retry with another chain name, don't create a Solana key yourself, and don't read a third-party Solana address as if it were the wallet's.
+
+When a user with a Local Agent Wallet asks for anything on Solana (its own SOL or SPL balance, receiving on Solana, a Solana send, a swap into or out of a Solana token), tell them in one or two lines and offer the alternative. Don't fall back silently and don't create anything. What to tell them:
+
+- This agent wallet is EVM only, so it has no Solana address and can't do that.
+- Solana works with a hosted agent wallet: a Coinbase Wallet agent wallet that also acts autonomously, with the key held by Coinbase's wallet infrastructure instead of this machine. The user connects Wallet MCP (install steps in `references/install.md`), signs in with their Coinbase Wallet, enrolls an agent wallet and saves a spending limit. Where Solana is enabled, that wallet comes with a Solana address. Setup guide: https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#agent-wallets
+- A person has to do the sign-in and set the limit once; the agent can't do that step for them.
+- It is a different wallet with its own address and funds. The Local Agent Wallet keeps working for EVM, so the user can keep both; "My agent wallet" can mean two wallets (above) covers how to tell them apart.
+
+Then stop and wait for the user. If they choose the hosted wallet, continue in that Wallet MCP session once it's connected, under the headless rules above, and check `get_wallets` and the live tool descriptions before promising a Solana trade: Solana `send` and `swap` for agent wallets exist only where the deployment enables them. If they stay with the Local Agent Wallet, do the EVM part of the task, if there is one, and leave Solana out. A request to receive on Solana has no EVM part: don't show the EVM address or an EVM payment link or QR instead (see [Receiving: the requested chain is binding](#receiving-the-requested-chain-is-binding)).
 
 ## Tools
 
 Grouped by capability, one line each. The live description has the parameters and the full rules.
 
 **Wallet and reads**
-- `get_wallets`: the Base Account (EVM, plus `solana` when present) and agent wallets with delegation status, spend policy and `inSession`. Only `inSession: true` wallets can transact. Headless: only the bound agent wallet. Local Agent Wallet: only `localAgentWallet` (its EVM address and supported chains; `agentWallets` is empty).
+- `get_wallets`: the Base Account (EVM, plus `solana` when present) and agent wallets with delegation status, spend policy and `inSession`. Only `inSession: true` wallets can transact. Headless: only the bound agent wallet. Local Agent Wallet: only `localAgentWallet` (its EVM address and supported EVM chains, no Solana; `agentWallets` is empty).
 - `get_portfolio`: total value and per-asset balances, filterable by `query` and `chain`, with optional P&L. `verifiedOnChain: true` entries were read from the chain. Other balances come from an indexer that can lag, so confirm a missing token with `chain_rpc_request`.
 - `get_transaction_history`: history for **one** `chain` per call (required), optionally filtered by `asset` symbol or exact `assetAddress`. Each transfer includes `assetAddress` and `direction` (`in`, `out` or `self`). Paginate with `cursor` while `hasMore`.
 - `search_tokens`: find a token's address/mint and decimals on one chain (default `base`), spam-filtered and capped at 100 results.
@@ -183,7 +196,7 @@ Grouped by capability, one line each. The live description has the parameters an
 - `get_request_status`: poll any `requestId` (approvals, funding requests, headless attempts).
 
 **Funding**
-- `fund`: create a funding request (an EIP-681 or Solana Pay link plus a QR) the user can pay from any wallet. Refresh or cancel it with `requestId`. Defaults to USDC on Base.
+- `fund`: create a funding request (an EIP-681 or Solana Pay link plus a QR) the user can pay from any wallet. Refresh or cancel it with `requestId`. Defaults to USDC on Base, so pass the chain the user named (see [Receiving: the requested chain is binding](#receiving-the-requested-chain-is-binding)).
 - `top_up_from_main_wallet`: headless only. Returns an `approvalUrl` where the user moves USDC or ETH on Base from their main wallet into the agent wallet. Capped per request; requests expire.
 - `update_spend_limit`: headless only, read-only. Returns the `updateUrl` where the user changes the agent wallet's daily spend limit in their Base Account, with the current `spendPolicy`. Hand the link to the user; the server never sets a limit. Optional `agentWalletId` and informational `requestedUsd`.
 
@@ -201,7 +214,7 @@ Grouped by capability, one line each. The live description has the parameters an
 
 **Perps: Hyperliquid** (may be unavailable; enabled per user; writes need a headless or Local Agent Wallet session; region-restricted, see [Region restrictions](#region-restrictions-perps-and-prediction-markets))
 - Reads: `perps_list_markets`, `perps_get_positions`, `perps_get_account_summary`, `perps_get_open_orders` (resting limit, stop and take-profit orders across all perp dexes for the user's account), `perps_get_trader_activity` (any trader's public positions and recent fills by `0x` address; subject to third-party read rate limits; **not advice**), `perps_get_leaderboard` (Hyperliquid PnL leaderboard snapshot; **not recommendations**).
-- Writes: `perps_place_order`, `perps_modify_order`, `perps_cancel`, `perps_update_leverage`, `perps_update_isolated_margin`, `perps_enable_unified_account`, `perps_deposit` (USDC from the agent wallet on Base, minimum 5), `perps_withdraw` (to the agent wallet on Arbitrum, minimum 5, $1 Hyperliquid fee).
+- Writes: `perps_place_order`, `perps_modify_order`, `perps_cancel`, `perps_update_leverage`, `perps_update_isolated_margin`, `perps_enable_unified_account`, `perps_deposit` (USDC from the agent wallet on Base, minimum 5), `perps_withdraw` (to the agent wallet on Arbitrum, minimum 2, $1 Hyperliquid fee deducted from the amount).
 - Every perps write needs an `idempotencyKey` in headless sessions: a new UUID per intended action, reused only to retry that same action. A retry within 24 hours returns the original outcome (`replayed: true`) and never submits twice; after that the key expires, and the same key would submit a new action. Local Agent Wallet sessions ignore the key: every call prepares a new action.
 - **If the outcome is unknown, don't simply retry with a new key.** If the result says the first attempt is still submitting, wait a few seconds and retry with the same key: that returns its real outcome. Otherwise follow the result's advice for that tool: for an order, check `perps_get_open_orders` for resting orders (and cancel its listed `cloid`s with `perps_cancel`) and check `perps_get_positions` for a fill before placing it again; a cancel, a leverage change or enabling unified account is safe to send again; for a withdrawal or an isolated-margin change, check `perps_get_account_summary` or `perps_get_positions` first, because sending it again moves funds twice.
 
@@ -227,7 +240,22 @@ Grouped by capability, one line each. The live description has the parameters an
 4. Report success only at `completed`. For cross-chain swaps, if the status has a `crossChain` block, keep polling until it is `completed`, `partial`, `refunded` or `failed`. Without one, check the balance on `toChain`.
 5. Solana `send`/`swap`: `signed` means approved and being sent, not proof of submission. Check `get_transaction_history` on `solana` before reporting the outcome or creating a new request.
 
+### Receiving: the requested chain is binding
+
+When the user asks to receive or be paid on a specific chain (a receive address, a payment link, a QR code, "fund my wallet on Solana"), that chain is binding. Pass it to `fund` as `chain`, and show only an address, payment link or QR code for that chain.
+
+If the session has no address on that chain, or `fund` refuses the chain, tell the user plainly that this wallet can't receive there. Don't show an address, payment link or QR code for another chain instead, and don't create a funding request on another chain: funds sent on the wrong network can be lost. What to offer instead:
+
+- **Local Agent Wallet asked to receive on Solana:** offer the hosted agent wallet, as [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) says. Don't suggest an EVM chain instead.
+- **Anything else:** you may name the chains the wallet can receive on, without showing an address, and ask whether the user wants one of them.
+
+Show another chain's address or QR code only after the user explicitly asks to switch to that chain. Asking again for "the address" is not a switch.
+
 ### Insufficient funds
+
+If a pending resumed send or swap includes `resume.approvalUrl`, show that link for the existing request. Do not recreate the action or construct a URL from an ID. A pending approval is not a completed transaction.
+
+For a shortfall, `fundingRequest.requiredAmountDisplay` is the total target balance. Use `remainingAmountDisplay` for the additional deposit and `availableAmountDisplay` for the observed balance when present. Missing values are unknown, not zero. Refresh before asking for a second deposit.
 
 If a write or payment can't be covered, the tool may return `escalation_required` with type `insufficient_funds` and a `fundingRequest`. Show the user the payment link: always give `rails[].qrUrl` as a link, and `rails[].uri` as copyable text (it opens only in a wallet app, not in a browser or terminal). Don't point at a QR image you didn't display yourself. If there's a `fiat_web` rail, offer it for paying by card, bank or a third-party provider. Poll `get_request_status` until it's `funded`. A shortfall-triggered request can resume the original action once it is funded; check the response and `get_request_status` rather than resubmitting. In headless sessions, use `top_up_from_main_wallet` to refill the agent wallet from the user's main wallet.
 
